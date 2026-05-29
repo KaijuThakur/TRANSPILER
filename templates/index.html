@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Polyglot Code Converter</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+
+<h1>Polyglot Code Converter</h1>
+
+<form id="converter-form" method="POST" enctype="multipart/form-data">
+  <div class="buttons-row">
+    <label>
+      Upload File:
+      <input type="file" id="file-upload" accept=".txt,.py,.java,.cpp,.c,.js" />
+    </label>
+    <button type="button" id="dark-toggle">Toggle Dark Theme</button>
+    <button type="submit" name="action" value="convert">Convert</button>
+    <button type="submit" name="action" value="run">Run Code</button>
+    <button type="button" id="download-btn">Download Converted Code</button>
+  </div>
+
+  <div class="row">
+    <label for="source_language">Source Language:</label>
+    <select name="source_language" id="source_language" required>
+      <option value="python" {{ 'selected' if source_lang == 'python' else '' }}>Python</option>
+      <option value="cpp" {{ 'selected' if source_lang == 'cpp' else '' }}>C++</option>
+      <option value="java" {{ 'selected' if source_lang == 'java' else '' }}>Java</option>
+      <option value="c" {{ 'selected' if source_lang == 'c' else '' }}>C</option>
+      <option value="js" {{ 'selected' if source_lang == 'js' else '' }}>JavaScript</option>
+    </select>
+  </div>
+
+  <div class="row">
+    <label for="target_language">Target Language:</label>
+    <select name="target_language" id="target_language" required>
+      <option value="cpp" {{ 'selected' if target_lang == 'cpp' else '' }}>C++</option>
+      <option value="java" {{ 'selected' if target_lang == 'java' else '' }}>Java</option>
+      <option value="c" {{ 'selected' if target_lang == 'c' else '' }}>C</option>
+      <option value="js" {{ 'selected' if target_lang == 'js' else '' }}>JavaScript</option>
+      <option value="python" {{ 'selected' if target_lang == 'python' else '' }}>Python</option>
+    </select>
+  </div>
+
+  <div class="row">
+    <div class="code-block">
+      <label for="code-input">Input Code:</label>
+      <textarea id="code-input" name="code" placeholder="Enter your code here..." spellcheck="false" required>{{ input_code }}</textarea>
+    </div>
+
+    <div class="code-block">
+      <label for="code-output">Converted Code:</label>
+      <textarea id="code-output" readonly placeholder="Converted code will appear here..." spellcheck="false">{{ output_code }}</textarea>
+    </div>
+  </div>
+
+  {% if execution_output %}
+  <div class="code-block execution-output">
+    <label for="exec-output">Execution Output:</label>
+    <textarea id="exec-output" readonly spellcheck="false">{{ execution_output }}</textarea>
+  </div>
+{% endif %}
+
+</form>
+
+<script>
+  const darkToggleBtn = document.getElementById('dark-toggle');
+  const body = document.body;
+  const fileUpload = document.getElementById('file-upload');
+  const codeInput = document.getElementById('code-input');
+  const codeOutput = document.getElementById('code-output');
+  const downloadBtn = document.getElementById('download-btn');
+
+  // Load dark mode preference if stored
+  if (localStorage.getItem('darkMode') === 'true') {
+    body.classList.add('dark');
+  }
+
+  darkToggleBtn.addEventListener('click', () => {
+    body.classList.toggle('dark');
+    localStorage.setItem('darkMode', body.classList.contains('dark'));
+  });
+
+  fileUpload.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      codeInput.value = e.target.result;
+    };
+    reader.readAsText(file);
+  });
+
+  downloadBtn.addEventListener('click', () => {
+    const code = codeOutput.value;
+    if (!code.trim()) {
+      alert('No converted code to download!');
+      return;
+    }
+    const blob = new Blob([code], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const targetLang = document.getElementById('target_language').value;
+    let ext = 'txt';
+    switch (targetLang) {
+      case 'python': ext = 'py'; break;
+      case 'java': ext = 'java'; break;
+      case 'cpp': ext = 'cpp'; break;
+      case 'c': ext = 'c'; break;
+      case 'js': ext = 'js'; break;
+    }
+    a.href = url;
+    a.download = `converted_code.${ext}`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  });
+</script>
+
+</body>
+</html>
